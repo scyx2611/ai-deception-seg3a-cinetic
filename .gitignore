@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.pyo
+parts/
+*.part
+*.tmp
+.venv/
+*.mp4
