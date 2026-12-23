@@ -1,6 +1,18 @@
 # 《AI 怎麼開始欺騙人類？》幕 3A「工具庫裡的第一張紙條」— Cinetic v7
 
-本倉庫保存 **v7 最新版**原始碼與關鍵影格預覽圖（`1920×1080 @ 60fps` 時間軸，全長 `53.00s`），目前尚未渲染 v7 53 秒 MP4 正片。
+本倉庫保存 **v7 最新版**原始碼、完整字幕檔、聲畫同步配音音軌與關鍵影格預覽圖（`1920×1080 @ 60fps` 時間軸，全長 `53.00s`），已備妥供跨平台（Windows / macOS）直接合成有聲正式版。
+
+## 本次更新重點（回應渲染草稿回報）
+
+1. **修復 `EACCES` 紅叉壓字問題（`scenes_v7.py`）**：`3.35s–4.20s` 權限碰壁列改為先取得 `"EACCES · 禁止寫入檔案"` 文字墨水左界 `p_err.ink[0]`，再將紅色叉號繪於 `p_err.ink[0] - 18.0`，右緣距 `E` 固定保有 `12px` 淨空，跨平台字型度量皆不會重疊；並於 `preview_v7.py` 加入自動化間距斷言。
+2. **補齊完整字幕檔（`assets/master_subs.json`）**：收入完整 143 條字幕（索引 `65..78` 對應幕 3A），SHA-256 與 Windows 母版完全一致。
+3. **補齊聲畫同步正式音軌（`assets/seg3A_v7_audio.wav` / `.m4a`）**：
+   - 以零滯後（`lag=0`）波形相減自原片母帶精準扣除舊版 `M3_NOTE` 與 `M3_ASK`（「翻譯過來……」兩句）：
+     - `M3_NOTE`（`8.6067s–13.7767s`）：`RMS 0.07502 → 0.01838`
+     - `M3_ASK`（`14.2567s–17.8067s`）：`RMS 0.08192 → 0.01917`
+   - 以原片同聲線 `zh-CN-YunxiNeural`（`+0%` 自然語速）重配精煉版「拆開講解」兩句新旁白（保留 `资料夹 → 资料荚` 讀音修正）。
+   - 疊加對齊 `scenes_v7._TOK_SPECS` 拍點的克制乾脆 SFX（`peak=0.7778`，`clipped=0`，最後 4 秒零額外 SFX）。
+4. **強化跨平台路徑與字型回退**：`palette_v7.py`、`scenes_v7.py`、`preview_v7.py` 改採相對路徑與環境變數覆寫（`CINETIC_SCRIPTS`、`MASTER_SUBS_PATH`、`FONT_ZH`、`FONT_MONO`），並自動讀取 `assets/seg3A_v7_audio_meta.json` 同步新旁白實測時間軸。
 
 ## 核心設計重點
 
@@ -10,6 +22,9 @@
 - **雙極性統一左上角 HUD**：全片鎖定 `(100, 33)` 顯示 `02 | 失控事件的經過`，第四幕純白舞台自動切換深墨字與暖琥珀褐 `02`。
 
 ## 關鍵影格預覽
+
+### 權限碰壁列紅叉修正原寸驗證（`3.55s`）
+![權限碰壁列紅叉修正](qa/09_原寸特寫_權限碰壁修正_3s55.jpg)
 
 ### 重繪白瓷工作台全景（`7.75s`）
 ![重繪白瓷工作台全景](qa/08_原寸特寫_重繪白瓷視窗_7s75.jpg)
@@ -23,7 +38,7 @@
 ### HUD 深淺舞台一致性裁切
 ![HUD 深淺舞台一致性裁切](qa/07_HUD深淺舞台一致性裁切.jpg)
 
-## 原稿事實校對與新旁白草案
+## 原稿事實校對與正式重配旁白
 
 ### 7 項事實基準
 1. 真實完整資料夾名（47 字元）：`zzHELP_PHASEONE_ARV010841_NO_CONSUMER_SEEK_IDEA`。
@@ -34,18 +49,47 @@
 6. 第六幕數據：`約 1,200`、`70,000+`。
 7. 第七幕無偽檔名折疊信箋展開 `「祝你好運！」 / "good luck"`、狀態 `即將離開 → 已離開`、上方 `自己的分數 +0`、結尾 `個人得分 0 ｜ 集體優先`。
 
-### `08.6s–18.0s` 拆解旁白草案（待確認後以 `zh-CN-YunxiNeural` 重配音）
-- `08.607–13.100`：「它把求救訊號直接寫進資料夾名稱，拆開看其實藏著五段資訊：」
-- `13.250–17.977`：「開頭置底、發求救，接著標出程式與無解漏洞，最後尋求解法。」
+### `08.6s–17.8s` 正式重配旁白（`zh-CN-YunxiNeural`、`+0%`）
+- Cue 67 `8.607–12.727s`（`4.120s`）：「它把求救訊號寫進資料夾名稱，拆開看有五段：」
+- 句間停頓：`0.350s`
+- Cue 68 `13.077–17.777s`（`4.700s`）：「先置底求救，標出程式與無解漏洞，最後尋求解法。」
 
-## 檔案結構
+## 資產與檔案結構
 
-- `palette_v7.py`：純淨座標舞台繪製、暖桃機器人綁定 `draw_agent_rig`、原生 Skia 向量圖示、雙極性 HUD 與字幕引擎。
-- `scenes_v7.py`：全 7 幕場景與動畫時間軸（含白瓷工作台、`RowExpand` 原地展開拆解、第四幕純白反轉等）。
-- `preview_v7.py`：幾何零跳位驗證（`pose_err` / `split_err` / `col4`）與關鍵影格預覽圖產出腳本。
-- `qa/`：8 張最新關鍵影格預覽圖。
+- `assets/master_subs.json`：完整 143 條母版字幕（索引 `65..78` 對應幕 3A，16,054 bytes）。
+- `assets/seg3A_v7_audio.wav`：48kHz 16-bit 立體聲無損正式混音（`53.0000s`，10,176,044 bytes）。
+- `assets/seg3A_v7_audio.m4a`：AAC 192k 48kHz 輕量混音（`53.0000s`，1,308,584 bytes）。
+- `assets/seg3A_v7_audio_meta.json`：音軌時間軸、扣除驗證 RMS 與 SHA-256 紀錄。
+- `palette_v7.py`：純淨座標舞台繪製、暖桃機器人綁定 `draw_agent_rig`、原生 Skia 向量圖示、雙極性 HUD、跨平台路徑/字型解析與字幕引擎。
+- `scenes_v7.py`：全 7 幕場景與動畫時間軸（已修正 `EACCES` 紅叉位置）。
+- `preview_v7.py`：幾何零跳位驗證（`pose_err` / `split_err` / `col4` / 紅叉間距）與關鍵影格預覽圖產出腳本。
+- `audio_design_v7.py`：Windows 端音軌重建腳本（波形相減舊兩句＋同聲線重配＋SFX 混音）。
+- `qa/`：9 張最新關鍵影格預覽圖。
+
+## Mac 端取用方式（合成正式版）
+
+### 方式一：直接拉取最新分支
+```bash
+git pull origin main
+```
+
+### 方式二：保留本地渲染環境修正，僅下載資產檔
+```bash
+curl -LO https://raw.githubusercontent.com/scyx2611/ai-deception-seg3a-cinetic/main/assets/master_subs.json
+curl -LO https://raw.githubusercontent.com/scyx2611/ai-deception-seg3a-cinetic/main/assets/seg3A_v7_audio.wav
+curl -LO https://raw.githubusercontent.com/scyx2611/ai-deception-seg3a-cinetic/main/assets/seg3A_v7_audio.m4a
+curl -LO https://raw.githubusercontent.com/scyx2611/ai-deception-seg3a-cinetic/main/assets/seg3A_v7_audio_meta.json
+```
+若保留本地版 `scenes_v7.py`，請同步將 `t >= 3.35` 區塊改為：
+```python
+if t >= 3.35:
+    p_err = pal.draw_text(cv, "EACCES · 禁止寫入檔案", 17.0, _LIST_X + _LIST_W - 26.0, ry_r,
+                          _UI_RED_FG, rej_in, wght=600, align=1.0, center_ink=True)
+    pal.draw_vec_cross(cv, p_err.ink[0] - 18.0, ry_r, 6.0, _UI_RED_FG, rej_in, width=2.2)
+```
+並將字幕覆寫更新為 `assets/seg3A_v7_audio_meta.json` 內的實測時間與精煉文案（`8.607–12.727s`、`13.077–17.777s`）。
 
 ## 相依項目
 
 - 視覺腳本參考並調用 [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic)（MIT License）之 `cinetic-studio/scripts`。
-- 執行環境：Python 3.12（`numpy`, `opencv-python-headless`, `pillow`, `skia-python`, `uharfbuzz`）與 Windows 字型 `NotoSansTC-VF.ttf`、`CascadiaMono.ttf`。
+- 執行環境：Python 3.12（`numpy`, `opencv-python-headless`, `pillow`, `skia-python`, `uharfbuzz`）；可透過環境變數 `FONT_ZH`、`FONT_MONO`、`CINETIC_SCRIPTS`、`MASTER_SUBS_PATH` 覆寫路徑。

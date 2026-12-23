@@ -16,15 +16,21 @@ from __future__ import annotations
 from functools import lru_cache
 import json
 import math
+import os
 from pathlib import Path
 import sys
 
 import numpy as np
 import skia
 
-ROOT_CINETIC = Path(r"D:\01\重構工程_1212\cinetic_seg3A")
-CINETIC_SCRIPTS = ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts"
-V7_DIR = ROOT_CINETIC / "v7"
+V7_DIR = Path(__file__).resolve().parent
+ROOT_CINETIC = V7_DIR.parent
+_env_scripts = os.environ.get("CINETIC_SCRIPTS")
+CINETIC_SCRIPTS = (
+    Path(_env_scripts)
+    if _env_scripts
+    else (ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts")
+)
 if str(CINETIC_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(CINETIC_SCRIPTS))
 
@@ -37,9 +43,53 @@ FPS = 60
 TOTAL_FRAMES = 3180  # 53.00s
 T0_MASTER = 289.0
 
-FONT_ZH = r"C:\Windows\Fonts\NotoSansTC-VF.ttf"
-FONT_MONO = r"C:\Windows\Fonts\CascadiaMono.ttf"
-MASTER_SUBS_PATH = Path(r"D:\01\重構工程_1212\master_chain\master_subs.json")
+
+def _resolve_font(env_key: str, candidates: list[str], fallback: str) -> str:
+    env_val = os.environ.get(env_key)
+    if env_val and Path(env_val).exists():
+        return env_val
+    for c in candidates:
+        if Path(c).exists():
+            return c
+    return fallback
+
+
+FONT_ZH = _resolve_font(
+    "FONT_ZH",
+    [
+        r"C:\Windows\Fonts\NotoSansTC-VF.ttf",
+        "/Library/Fonts/NotoSansTC-VF.ttf",
+        "/System/Library/Fonts/PingFang.ttc",
+        "/System/Library/Fonts/Hiragino Sans GB.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+    ],
+    r"C:\Windows\Fonts\NotoSansTC-VF.ttf",
+)
+FONT_MONO = _resolve_font(
+    "FONT_MONO",
+    [
+        r"C:\Windows\Fonts\CascadiaMono.ttf",
+        "/Library/Fonts/CascadiaMono.ttf",
+        "/System/Library/Fonts/SFNSMono.ttf",
+        "/System/Library/Fonts/Menlo.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    ],
+    r"C:\Windows\Fonts\CascadiaMono.ttf",
+)
+
+
+def _resolve_master_subs() -> Path:
+    env_val = os.environ.get("MASTER_SUBS_PATH")
+    if env_val:
+        return Path(env_val)
+    local_asset = V7_DIR / "assets" / "master_subs.json"
+    if local_asset.exists():
+        return local_asset
+    return Path(r"D:\01\重構工程_1212\master_chain\master_subs.json")
+
+
+MASTER_SUBS_PATH = _resolve_master_subs()
+AUDIO_META_PATH = V7_DIR / "assets" / "seg3A_v7_audio_meta.json"
 
 # ── 純淨舞台色彩規範 (RGB uint8) ────────────────────────────────────────────
 STAGE_DARK = (13, 17, 25)         # #0D1119
@@ -544,20 +594,36 @@ def apply_unified_hud(frame_rgb: np.ndarray, *, light: bool = False) -> np.ndarr
     return fx.over(frame_rgb, patch, (px, py))
 
 
-# ── 字幕載入與繪製（覆寫索引 67、68 為「拆開講解」新旁白草案） ────────────────
-_NEW_SPLIT_CUES = {
-    67: (8.607, 13.100, "它把求救訊號直接寫進資料夾名稱，拆開看其實藏著五段資訊：", True),
-    68: (13.250, 17.977, "開頭置底、發求救，接著標出程式與無解漏洞，最後尋求解法。", True),
+# ── 字幕載入與繪製（覆寫索引 67、68 為「拆開講解」新旁白，優先對齊音軌實測時間） ──
+_NEW_SPLIT_CUES_DEFAULT = {
+    67: (8.607, 12.727, "它把求救訊號寫進資料夾名稱，拆開看有五段：", True),
+    68: (13.077, 17.777, "先置底求救，標出程式與無解漏洞，最後尋求解法。", True),
 }
+
+
+def _load_split_cues_override() -> dict[int, tuple[float, float, str, bool]]:
+    if AUDIO_META_PATH.exists():
+        meta = json.loads(AUDIO_META_PATH.read_text(encoding="utf-8"))
+        ov = meta.get("cues_override", {})
+        if "67" in ov and "68" in ov:
+            return {
+                int(k): (float(v[0]), float(v[1]), str(v[2]), bool(v[3]))
+                for k, v in ov.items()
+            }
+    return dict(_NEW_SPLIT_CUES_DEFAULT)
+
+
+_NEW_SPLIT_CUES = _load_split_cues_override()
 
 
 @lru_cache(maxsize=1)
 def load_seg3a_cues_v7() -> list[tuple[float, float, str, bool]]:
     raw = json.loads(MASTER_SUBS_PATH.read_text(encoding="utf-8"))
+    ov = _load_split_cues_override()
     out = []
     for idx in range(65, 79):
-        if idx in _NEW_SPLIT_CUES:
-            out.append(_NEW_SPLIT_CUES[idx])
+        if idx in ov:
+            out.append(ov[idx])
         else:
             out.append((float(raw[idx][0]) - T0_MASTER, float(raw[idx][1]) - T0_MASTER, str(raw[idx][2]), bool(raw[idx][3])))
     return out

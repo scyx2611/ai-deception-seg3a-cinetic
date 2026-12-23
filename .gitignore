@@ -5,4 +5,5 @@ parts/
 *.part
 *.tmp
 .venv/
+.tts_cache/
 *.mp4

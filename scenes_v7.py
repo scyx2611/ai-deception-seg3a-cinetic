@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from functools import lru_cache
 import math
+import os
 from pathlib import Path
 import sys
 
@@ -21,9 +22,14 @@ import cv2
 import numpy as np
 import skia
 
-ROOT_CINETIC = Path(r"D:\01\重構工程_1212\cinetic_seg3A")
-CINETIC_SCRIPTS = ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts"
-V7_DIR = ROOT_CINETIC / "v7"
+V7_DIR = Path(__file__).resolve().parent
+ROOT_CINETIC = V7_DIR.parent
+_env_scripts = os.environ.get("CINETIC_SCRIPTS")
+CINETIC_SCRIPTS = (
+    Path(_env_scripts)
+    if _env_scripts
+    else (ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts")
+)
 for _p in (str(CINETIC_SCRIPTS), str(V7_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -415,9 +421,9 @@ def render_seq12(t: float, frame_idx: int) -> np.ndarray:
         pal.draw_text(cv, "$ touch note.txt", 20.0, _LIST_X + 28.0, ry_r, _UI_INK, rej_in,
                       mono=True, align=0.0, center_ink=True)
         if t >= 3.35:
-            pal.draw_vec_cross(cv, _LIST_X + _LIST_W - 210.0, ry_r, 6.0, _UI_RED_FG, rej_in, width=2.2)
-            pal.draw_text(cv, "EACCES · 禁止寫入檔案", 17.0, _LIST_X + _LIST_W - 26.0, ry_r,
-                          _UI_RED_FG, rej_in, wght=600, align=1.0, center_ink=True)
+            p_err = pal.draw_text(cv, "EACCES · 禁止寫入檔案", 17.0, _LIST_X + _LIST_W - 26.0, ry_r,
+                                  _UI_RED_FG, rej_in, wght=600, align=1.0, center_ink=True)
+            pal.draw_vec_cross(cv, p_err.ink[0] - 18.0, ry_r, 6.0, _UI_RED_FG, rej_in, width=2.2)
 
     # 3) 第 5 列：新建資料夾輸入 → RowExpand 同列原地展開 5 段拆解（絕不換頁！）
     lay = _token_layout()

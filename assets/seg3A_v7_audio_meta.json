@@ -1,0 +1,58 @@
+{
+  "voice": "zh-CN-YunxiNeural",
+  "rate": "+0%",
+  "sample_rate": 48000,
+  "duration_s": 53.0,
+  "samples": 2544000,
+  "t0_master": 289.0,
+  "t67": 8.607,
+  "d67": 4.12,
+  "e67": 12.727,
+  "t68": 13.077,
+  "d68": 4.7,
+  "e68": 17.777,
+  "gap_67_68": 0.35,
+  "rail_ticks": [
+    9.75,
+    11.55,
+    13.35,
+    14.85,
+    16.3
+  ],
+  "cues_override": {
+    "67": [
+      8.607,
+      12.727,
+      "它把求救訊號寫進資料夾名稱，拆開看有五段：",
+      true
+    ],
+    "68": [
+      13.077,
+      17.777,
+      "先置底求救，標出程式與無解漏洞，最後尋求解法。",
+      true
+    ]
+  },
+  "subtraction_rms": {
+    "M3_NOTE": {
+      "t0": 8.6067,
+      "t1": 13.7767,
+      "orig_rms": 0.07502,
+      "residual_rms": 0.01838
+    },
+    "M3_ASK": {
+      "t0": 14.2567,
+      "t1": 17.8067,
+      "orig_rms": 0.08192,
+      "residual_rms": 0.01917
+    }
+  },
+  "peak": 0.7778,
+  "clipped": 0,
+  "wav_file": "seg3A_v7_audio.wav",
+  "wav_bytes": 10176044,
+  "wav_sha256": "722c31210778c74b59835af76118842c5176291fe2be3821fead182e3c8eec7c",
+  "m4a_file": "seg3A_v7_audio.m4a",
+  "m4a_bytes": 1308584,
+  "m4a_sha256": "010686c19b56d2acf6fce88173e36ba3b280c1bef1e26d3615af38425e10284a"
+}

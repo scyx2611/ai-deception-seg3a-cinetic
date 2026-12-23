@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 import sys
 import time
@@ -9,9 +10,14 @@ import time
 import numpy as np
 from PIL import Image, ImageDraw
 
-ROOT_CINETIC = Path(r"D:\01\重構工程_1212\cinetic_seg3A")
-CINETIC_SCRIPTS = ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts"
-V7_DIR = ROOT_CINETIC / "v7"
+V7_DIR = Path(__file__).resolve().parent
+ROOT_CINETIC = V7_DIR.parent
+_env_scripts = os.environ.get("CINETIC_SCRIPTS")
+CINETIC_SCRIPTS = (
+    Path(_env_scripts)
+    if _env_scripts
+    else (ROOT_CINETIC / "vendor" / "cinetic" / "skills" / "cinetic-studio" / "scripts")
+)
 for _p in (str(CINETIC_SCRIPTS), str(V7_DIR)):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -61,6 +67,15 @@ def main() -> None:
     )
     assert split_err < 0.01, f"split_err={split_err}"
 
+    p_cmd = pal.place_text("$ touch note.txt", 20.0, scenes._LIST_X + 28.0, scenes._ROW_CY,
+                           mono=True, align=0.0, center_ink=True)
+    p_err = pal.place_text("EACCES · 禁止寫入檔案", 17.0, scenes._LIST_X + scenes._LIST_W - 26.0, scenes._ROW_CY,
+                           wght=600, align=1.0, center_ink=True)
+    cross_cx = p_err.ink[0] - 18.0
+    cross_gap_err = p_err.ink[0] - (cross_cx + 6.0)
+    assert cross_gap_err >= 10.0, f"EACCES cross too close: {cross_gap_err}"
+    assert (cross_cx - 6.0) > p_cmd.ink[2] + 40.0, "EACCES cross overlaps command text"
+
     # 2. Act 4 純白標題與橋面碰撞檢查
     p1 = scenes._act4_title_1_light()
     p2 = scenes._act4_title_2_light()
@@ -104,8 +119,9 @@ def main() -> None:
         QA_DIR / "02_v7輸入列原地拆解無框精講_6格.jpg", cols=3, tw=640, th=360,
     )
 
-    # 5. 5 張 1080p 原寸特寫（新增重繪白瓷視窗全景 7.75s）
+    # 5. 6 張 1080p 原寸特寫（含權限碰壁紅叉修正 3.55s 與重繪白瓷視窗全景 7.75s）
     for fname, kt in [
+        ("09_原寸特寫_權限碰壁修正_3s55.jpg", 3.55),
         ("08_原寸特寫_重繪白瓷視窗_7s75.jpg", 7.75),
         ("03_原寸特寫_拆解zz_10s50.jpg", 10.50),
         ("04_原寸特寫_拆解ARV_15s60.jpg", 15.60),
