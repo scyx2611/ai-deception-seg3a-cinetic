@@ -4,8 +4,7 @@
 1. 由 master_mix.wav 擷取幕 3A（289.00s–342.00s，53.00s @ 48kHz 立體聲 16-bit PCM）。
 2. 依 cut10/mix10.py 與 layout10.py 完全一致之解碼、裁切、highpass=65Hz、RMS 0.119 歸一化
    與淡入淡出流程，精準零滯後（lag=0）扣除舊版 M3_NOTE 與 M3_ASK 兩句旁白。
-3. 使用原片同聲線 zh-CN-YunxiNeural 重配兩句新「拆開講解」旁白（遵守 lines10.py 讀音規則
-   `资料夹 -> 资料荚`），自動挑選第一個可自然容納於 [8.607s, 17.95s] 之語速。
+3. 使用原片同聲線 zh-CN-YunxiNeural 重配兩句新「拆開講解」旁白，自動挑選第一個可自然容納於 [8.607s, 17.95s] 之語速。
 4. 複用 v5/audio_design_v5.py 的全部乾脆克制 SFX（無鐘鈴、最後 4 秒零額外 SFX），
    並將 5 次滑軌微點 _rail_tick 對齊 scenes_v7._TOK_SPECS 拍點。
 5. 輸出 assets/seg3A_v7_audio.wav、assets/seg3A_v7_audio.m4a 與 assets/seg3A_v7_audio_meta.json。
@@ -52,15 +51,15 @@ VOICE_GAIN = 0.8599
 VOICE_NAME = "zh-CN-YunxiNeural"
 CANDIDATE_RATES = ("+0%", "+4%", "+6%", "+8%")
 
-CUE67_SUB = "它把求救訊號寫進資料夾名稱，拆開看有五段："
-CUE67_TTS = "它把求救讯号写进资料荚名称，拆开看有五段："
-CUE68_SUB = "先置底求救，標出程式與無解漏洞，最後尋求解法。"
-CUE68_TTS = "先置底求救，标出程式与无解漏洞，最后寻求解法。"
+CUE67_SUB = "拆開看：zz 讓它排到最底，HELP 是求救；"
+CUE67_TTS = "拆开看：zz 让它排到最底，HELP 是求救；"
+CUE68_SUB = "接著是程式簡稱、無解的漏洞，最後尋求解法。"
+CUE68_TTS = "接着是程式简称、无解的漏洞，最后寻求解法。"
 
-T67_START = 8.607
+T67_START = 8.607   # 「zz」約 9.6s、「HELP」約 11.5s，對上 _TOK_SPECS 的 9.75 / 11.55
+T68_START = 13.200  # 「程式」約 13.7s、「無解」約 15.1s、「最後」約 16.2s，對上 13.35 / 14.85 / 16.30
 T68_END_LIMIT = 17.95
 MIN_GAP = 0.35
-MAX_GAP = 0.45
 
 TOK_RAIL_TICKS = (9.75, 11.55, 13.35, 14.85, 16.30)
 
@@ -273,7 +272,7 @@ def build_audio() -> Path:
         y68 = _load_clean_take(mp3_68, ff)
         d67 = len(y67) / SR
         d68 = len(y68) / SR
-        total_end = T67_START + d67 + MIN_GAP + d68
+        total_end = max(T67_START + d67 + MIN_GAP, T68_START) + d68
         print(f"Rate {rate}: d67={d67:.3f}s, d68={d68:.3f}s, min_end={total_end:.3f}s (limit={T68_END_LIMIT:.2f}s)", flush=True)
         if total_end <= T68_END_LIMIT:
             chosen = (rate, y67, d67, y68, d68)
@@ -285,9 +284,9 @@ def build_audio() -> Path:
         )
 
     rate, y67, d67, y68, d68 = chosen
-    gap = min(MAX_GAP, max(MIN_GAP, (T68_END_LIMIT - T67_START - d67 - d68) * 0.55))
     t67 = round(T67_START, 3)
-    t68 = round(t67 + d67 + gap, 3)
+    t68 = round(max(t67 + d67 + MIN_GAP, T68_START), 3)  # 第二句固定跟著畫面拍點，不隨第一句長度漂移
+    gap = t68 - t67 - d67
     e67 = round(t67 + d67, 3)
     e68 = round(t68 + d68, 3)
     print(

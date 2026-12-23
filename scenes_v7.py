@@ -165,6 +165,9 @@ def _token_layout() -> dict:
         orig_cx.append(0.5 * (x0 + x1))
         widths.append(x1 - x0)
         subs.append(sub)
+    # HELP、PHASEONE、ARV010841 後方各 1 個底線：(左段索引, 底線)
+    # （zz 與 HELP 相連無底線；NO_CONSUMER_SEEK_IDEA 內部的底線屬於該段本身）
+    seps = [(k + 1, pl_full.select("_", occurrence=k)) for k in range(3)]
 
     box_ws = [max(82.0, w + 46.0) for w in widths]
     gap = 38.0
@@ -176,7 +179,7 @@ def _token_layout() -> dict:
         exp_cx.append(cur + bw * 0.5)
         cur += bw + gap
     return {
-        "pl_full": pl_full, "subs": subs, "orig_cx": orig_cx,
+        "pl_full": pl_full, "subs": subs, "seps": seps, "orig_cx": orig_cx,
         "widths": widths, "box_ws": box_ws, "exp_cx": exp_cx,
     }
 
@@ -550,6 +553,16 @@ def render_seq12(t: float, frame_idx: int) -> np.ndarray:
                             _LIST_X, _LIST_W, _ROW_CY + 44.0, 318.0, cx_k, pan_a,
                         )
 
+            # 底線跟著左右兩段的中點移動，並在各段膠囊分開前（9.50s）淡出，避免單幀消失
+            sep_a = 1.0 - _ease(_ph(t, 9.25, 9.50))
+            if sep_a > 0.0:
+                shift = [(ex - ox) * split_u for ox, ex in zip(lay["orig_cx"], lay["exp_cx"])]
+                for k, sep in lay["seps"]:
+                    cv.save()
+                    cv.translate(0.5 * (shift[k] + shift[k + 1]), 0.0)
+                    pal.draw_placed(cv, sep, _UI_INK, sep_a)
+                    cv.restore()
+
         cv.restore()
 
     # 4) 頂欄（最後畫在清單之上，捲動文字自然從頂欄後方消失！）
@@ -876,13 +889,21 @@ def _render_act4_mailbox(t: float) -> np.ndarray:
     return out
 
 
+_FLIP_T0, _FLIP_T1 = 26.65, 27.18
+
+
+def _act4_flip(t: float) -> tuple[np.ndarray, np.ndarray]:
+    """極性反轉推進前緣在 t 秒的 (覆蓋率, 前緣光邊)；畫面與 HUD 共用同一前緣。"""
+    front, _ = _act4_front_fine()
+    return front.at(_ph(t, _FLIP_T0, _FLIP_T1), softness=0.045, width=0.024)
+
+
 def render_act4(t: float) -> np.ndarray:
-    if t < 26.65:
+    if t < _FLIP_T0:
         return _render_act4_swarm(t)
-    elif t < 27.18:
-        u = _ph(t, 26.65, 27.18)
-        front, ink = _act4_front_fine()
-        cover, rim = front.at(u, softness=0.045, width=0.024)
+    elif t < _FLIP_T1:
+        _, ink = _act4_front_fine()
+        cover, rim = _act4_flip(t)
         plate = fx.matte(_render_act4_swarm(26.64), _render_act4_mailbox(t), cover)
         plate = fx.matte(plate, ink, rim * 0.45)
         return fx.spill(plate, rim, pal.AMBER, radius=24, gain=0.38)
@@ -1317,5 +1338,8 @@ def render_frame(frame_idx: int) -> np.ndarray:
 
     is_light = (26.85 <= t_eval < 31.60)
     img = pal.apply_subtitles(img, t, light=is_light)
-    img = pal.apply_unified_hud(img, light=is_light)
-    return img
+    if _FLIP_T0 <= t_eval < _FLIP_T1:
+        # 反轉途中 HUD 逐像素跟隨同一前緣換色：底下仍是深色舞台就維持淺字
+        cover, _ = _act4_flip(t_eval)
+        return fx.matte(pal.apply_unified_hud(img, light=False), pal.apply_unified_hud(img, light=True), cover)
+    return pal.apply_unified_hud(img, light=_FLIP_T1 <= t_eval < 31.60)
