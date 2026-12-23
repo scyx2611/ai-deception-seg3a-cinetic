@@ -10,9 +10,10 @@
    - 以零滯後（`lag=0`）波形相減自原片母帶精準扣除舊版 `M3_NOTE` 與 `M3_ASK`（「翻譯過來……」兩句）：
      - `M3_NOTE`（`8.6067s–13.7767s`）：`RMS 0.07502 → 0.01838`
      - `M3_ASK`（`14.2567s–17.8067s`）：`RMS 0.08192 → 0.01917`
-   - 以原片同聲線 `zh-CN-YunxiNeural`（`+0%` 自然語速）重配精煉版「拆開講解」兩句新旁白（保留 `资料夹 → 资料荚` 讀音修正）。
-   - 疊加對齊 `scenes_v7._TOK_SPECS` 拍點的克制乾脆 SFX（`peak=0.7778`，`clipped=0`，最後 4 秒零額外 SFX）。
+   - 以原片同聲線 `zh-CN-YunxiNeural`（`+0%` 自然語速）重配「拆開講解」兩句新旁白，內容逐段對上 `_TOK_SPECS` 畫面拍點。
+   - 疊加對齊 `scenes_v7._TOK_SPECS` 拍點的克制乾脆 SFX（`peak=0.7712`，`clipped=0`，最後 4 秒零額外 SFX）。
 4. **強化跨平台路徑與字型回退**：`palette_v7.py`、`scenes_v7.py`、`preview_v7.py` 改採相對路徑與環境變數覆寫（`CINETIC_SCRIPTS`、`MASTER_SUBS_PATH`、`FONT_ZH`、`FONT_MONO`），並自動讀取 `assets/seg3A_v7_audio_meta.json` 同步新旁白實測時間軸。
+5. **畫面修正**：檔名拆開時 3 個底線隨左右兩段移動並於 `9.25s–9.50s` 淡出；第四幕反轉時（`26.65s–27.18s`）左上角 HUD 逐像素跟隨白色前緣換色；`preview_v7.py` 以實際畫面比對的 `split_pop` 取代恆為 0 的 `split_err`。
 
 ## 核心設計重點
 
@@ -50,19 +51,19 @@
 7. 第七幕無偽檔名折疊信箋展開 `「祝你好運！」 / "good luck"`、狀態 `即將離開 → 已離開`、上方 `自己的分數 +0`、結尾 `個人得分 0 ｜ 集體優先`。
 
 ### `08.6s–17.8s` 正式重配旁白（`zh-CN-YunxiNeural`、`+0%`）
-- Cue 67 `8.607–12.727s`（`4.120s`）：「它把求救訊號寫進資料夾名稱，拆開看有五段：」
-- 句間停頓：`0.350s`
-- Cue 68 `13.077–17.777s`（`4.700s`）：「先置底求救，標出程式與無解漏洞，最後尋求解法。」
+- Cue 67 `8.607–12.697s`（`4.090s`）：「拆開看：zz 讓它排到最底，HELP 是求救；」
+- 句間停頓：`0.503s`
+- Cue 68 `13.200–17.420s`（`4.220s`）：「接著是程式簡稱、無解的漏洞，最後尋求解法。」
 
 ## 資產與檔案結構
 
 - `assets/master_subs.json`：完整 143 條母版字幕（索引 `65..78` 對應幕 3A，16,054 bytes）。
 - `assets/seg3A_v7_audio.wav`：48kHz 16-bit 立體聲無損正式混音（`53.0000s`，10,176,044 bytes）。
-- `assets/seg3A_v7_audio.m4a`：AAC 192k 48kHz 輕量混音（`53.0000s`，1,308,584 bytes）。
+- `assets/seg3A_v7_audio.m4a`：AAC 192k 48kHz 輕量混音（`53.0000s`，1,311,541 bytes）。
 - `assets/seg3A_v7_audio_meta.json`：音軌時間軸、扣除驗證 RMS 與 SHA-256 紀錄。
 - `palette_v7.py`：純淨座標舞台繪製、暖桃機器人綁定 `draw_agent_rig`、原生 Skia 向量圖示、雙極性 HUD、跨平台路徑/字型解析與字幕引擎。
 - `scenes_v7.py`：全 7 幕場景與動畫時間軸（已修正 `EACCES` 紅叉位置）。
-- `preview_v7.py`：幾何零跳位驗證（`pose_err` / `split_err` / `col4` / 紅叉間距）與關鍵影格預覽圖產出腳本。
+- `preview_v7.py`：幾何零跳位驗證（`pose_err` / `split_pop` / `col4` / 紅叉間距）與關鍵影格預覽圖產出腳本。
 - `audio_design_v7.py`：Windows 端音軌重建腳本（波形相減舊兩句＋同聲線重配＋SFX 混音）。
 - `qa/`：9 張最新關鍵影格預覽圖。
 
@@ -87,7 +88,7 @@ if t >= 3.35:
                           _UI_RED_FG, rej_in, wght=600, align=1.0, center_ink=True)
     pal.draw_vec_cross(cv, p_err.ink[0] - 18.0, ry_r, 6.0, _UI_RED_FG, rej_in, width=2.2)
 ```
-並將字幕覆寫更新為 `assets/seg3A_v7_audio_meta.json` 內的實測時間與精煉文案（`8.607–12.727s`、`13.077–17.777s`）。
+並將字幕覆寫更新為 `assets/seg3A_v7_audio_meta.json` 內的實測時間與精煉文案（`8.607–12.697s`、`13.200–17.420s`）。
 
 ## 相依項目
 

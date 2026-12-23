@@ -60,12 +60,11 @@ def main() -> None:
     pose_err = math.hypot(sx - 960.0, sy - 510.0)
     assert pose_err < 0.01, f"pose_err={pose_err}"
 
-    lay = scenes._token_layout()
-    split_err = max(
-        abs(0.5 * (lay["pl_full"].select(tok).ink[0] + lay["pl_full"].select(tok).ink[2]) - lay["orig_cx"][k])
-        for k, (tok, *_) in enumerate(scenes._TOK_SPECS)
-    )
-    assert split_err < 0.01, f"split_err={split_err}"
+    # 拆解交接：9.25s 前後 1 微秒各算一次實際畫面（鏡頭等同靜止），原名與拆開的各段必須完全重合
+    before = scenes.render_seq12(9.25 - 1e-6, 555).astype(np.int16)
+    after = scenes.render_seq12(9.25, 555).astype(np.int16)
+    split_pop = int((np.abs(after - before).max(axis=2) > 48).sum())
+    assert split_pop == 0, f"split_pop={split_pop} px"
 
     p_cmd = pal.place_text("$ touch note.txt", 20.0, scenes._LIST_X + 28.0, scenes._ROW_CY,
                            mono=True, align=0.0, center_ink=True)
@@ -141,7 +140,7 @@ def main() -> None:
     for _a, _b, txt, _sh in pal.load_seg3a_cues_v7():
         assert "翻譯過來" not in txt and "外面有人嗎" not in txt, f"Old cue leaked: {txt}"
 
-    print(f"v7 PREVIEW PASSED in {time.monotonic() - t0:.1f}s | pose_err={pose_err:.5f}px | split_err={split_err:.5f}px | col4={col4}px")
+    print(f"v7 PREVIEW PASSED in {time.monotonic() - t0:.1f}s | pose_err={pose_err:.5f}px | split_pop={split_pop}px | col4={col4}px")
 
 
 if __name__ == "__main__":
